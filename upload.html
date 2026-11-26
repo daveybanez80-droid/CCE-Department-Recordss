@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="CCE Department Records — Bulk Import" />
+  <title>Bulk Import — CCE Department Records</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/design-system.css" />
+  <style>
+    .layout { display: flex; min-height: 100vh; }
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: var(--space-4) var(--space-6);
+      background-color: var(--bg-surface); border-bottom: 1px solid var(--bg-border);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .header-left { display: flex; align-items: center; gap: var(--space-3); }
+    .header-title { font-size: var(--text-lg); font-weight: var(--font-semibold); color: var(--text-primary); }
+    .header-right { display: flex; align-items: center; gap: var(--space-3); }
+    .theme-toggle {
+      display: flex; align-items: center; justify-content: center;
+      width: 40px; height: 40px; background: none; border: 1px solid var(--bg-border);
+      border-radius: var(--radius-md); color: var(--text-secondary); cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+    .theme-toggle:hover { background-color: var(--bg-surface-hover); color: var(--text-primary); border-color: var(--accent-primary); }
+    .theme-toggle svg { width: 20px; height: 20px; }
+    .user-menu-btn {
+      display: flex; align-items: center; gap: var(--space-2);
+      padding: var(--space-1) var(--space-3); background: none; border: 1px solid var(--bg-border);
+      border-radius: var(--radius-md); color: var(--text-secondary); font-size: var(--text-sm); cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+    .user-menu-btn:hover { background-color: var(--bg-surface-hover); color: var(--text-primary); border-color: var(--accent-primary); }
+    .user-avatar { width: 32px; height: 32px; font-size: var(--text-xs); }
+    .user-name { display: none; }
+    @media (min-width: 640px) { .user-name { display: block; } }
+
+    .page-content { padding: var(--space-6) var(--space-8); }
+    .page-header { margin-bottom: var(--space-6); }
+    .page-title { font-size: var(--text-3xl); font-weight: var(--font-bold); color: var(--text-primary); letter-spacing: -0.02em; }
+    .page-subtitle { font-size: var(--text-base); color: var(--text-muted); margin-top: var(--space-1); }
+
+    /* Import cards */
+    .import-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-6);
+    }
+    @media (min-width: 768px) {
+      .import-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .import-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--bg-border);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      transition: box-shadow var(--transition-normal), border-color var(--transition-normal);
+    }
+    .import-card:hover {
+      box-shadow: var(--shadow-md);
+      border-color: color-mix(in srgb, var(--accent-primary) 30%, var(--bg-border));
+    }
+    .import-card-header {
+      padding: var(--space-5);
+      border-bottom: 1px solid var(--bg-border);
+      background: linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-surface-hover) 100%);
+    }
+    .import-card-icon {
+      width: 48px; height: 48px; border-radius: var(--radius-lg);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: var(--space-3);
+    }
+    .import-card-icon svg { width: 24px; height: 24px; }
+    .import-card-icon.students { background: color-mix(in srgb, var(--accent-primary) 15%, transparent); color: var(--accent-primary); }
+    .import-card-icon.inventory { background: color-mix(in srgb, #3B82F6 15%, transparent); color: #3B82F6; }
+    .import-card-title { font-size: var(--text-lg); font-weight: var(--font-semibold); color: var(--text-primary); margin-bottom: var(--space-1); }
+    .import-card-desc { font-size: var(--text-sm); color: var(--text-muted); }
+
+    .import-card-body { padding: var(--space-5); }
+
+    /* File drop zone */
+    .drop-zone {
+      border: 2px dashed var(--bg-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-8) var(--space-4);
+      text-align: center;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      background-color: var(--bg-primary);
+    }
+    .drop-zone:hover,
+    .drop-zone.drag-over {
+      border-color: var(--accent-primary);
+      background-color: color-mix(in srgb, var(--accent-primary) 5%, var(--bg-primary));
+    }
+    .drop-zone.drag-over { transform: scale(1.01); }
+    .drop-zone-icon { width: 48px; height: 48px; color: var(--text-muted); margin: 0 auto var(--space-3); }
+    .drop-zone-title { font-size: var(--text-base); font-weight: var(--font-medium); color: var(--text-primary); margin-bottom: var(--space-1); }
+    .drop-zone-desc { font-size: var(--text-sm); color: var(--text-muted); margin-bottom: var(--space-3); }
+    .drop-zone-formats { font-size: var(--text-xs); color: var(--text-muted); }
+    .drop-zone-input { position: absolute; width: 0.1px; height: 0.1px; opacity: 0; overflow: hidden; z-index: -1; }
+
+    /* File selected state */
+    .file-selected { display: none; align-items: center; justify-content: space-between; padding: var(--space-3); background-color: var(--bg-surface-hover); border-radius: var(--radius-md); margin-top: var(--space-3); }
+    .file-selected.visible { display: flex; }
+    .file-info { display: flex; align-items: center; gap: var(--space-3); }
+    .file-icon { width: 40px; height: 40px; border-radius: var(--radius-md); background-color: var(--bg-surface); display: flex; align-items: center; justify-content: center; color: var(--accent-primary); }
+    .file-icon svg { width: 20px; height: 20px; }
+    .file-details { display: flex; flex-direction: column; }
+    .file-name { font-size: var(--text-sm); font-weight: var(--font-medium); color: var(--text-primary); }
+    .file-size { font-size: var(--text-xs); color: var(--text-muted); }
+    .file-remove { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: var(--space-1); border-radius: var(--radius-sm); transition: all var(--transition-fast); }
+    .file-remove:hover { background-color: var(--color-danger-bg); color: var(--color-danger); }
+
+    /* Preview table */
+    .preview-section { margin-top: var(--space-4); }
+    .preview-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-3); }
+    .preview-title { font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--text-primary); }
+    .preview-count { font-size: var(--text-xs); color: var(--text-muted); }
+    .preview-table-container { max-height: 300px; overflow: auto; border: 1px solid var(--bg-border); border-radius: var(--radius-md); background-color: var(--bg-primary); }
+    .preview-table { width: 100%; border-collapse: collapse; font-size: var(--text-xs); }
+    .preview-table th, .preview-table td { padding: var(--space-2) var(--space-3); text-align: left; border-bottom: 1px solid var(--bg-border); white-space: nowrap; }
+    .preview-table th { font-weight: var(--font-semibold); color: var(--text-secondary); background-color: var(--bg-surface-hover); position: sticky; top: 0; }
+    .preview-table tbody tr:hover { background-color: var(--bg-surface-hover); }
+    .preview-table .error-row { background-color: var(--color-danger-bg); }
+    .preview-table .error-cell { color: var(--color-danger); font-size: var(--text-xs); }
+
+    /* Import actions */
+    .import-actions { display: flex; gap: var(--space-3); margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--bg-border); }
+    .import-btn { flex: 1; }
+    .import-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Template download */
+    .template-link { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--accent-primary); text-decoration: none; font-weight: var(--font-medium); padding: var(--space-2) var(--space-3); border: 1px solid var(--accent-primary); border-radius: var(--radius-md); transition: all var(--transition-fast); }
+    .template-link:hover { background-color: color-mix(in srgb, var(--accent-primary) 10%, transparent); }
+    .template-link svg { width: 16px; height: 16px; }
+
+    /* Progress modal */
+    .progress-modal .modal { max-width: 480px; }
+    .progress-bar { height: 8px; background-color: var(--bg-border); border-radius: 4px; overflow: hidden; margin: var(--space-4) 0; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent-primary), var(--accent-hover)); border-radius: 4px; transition: width var(--transition-normal); width: 0%; }
+    .progress-text { font-size: var(--text-sm); color: var(--text-secondary); text-align: center; }
+    .progress-details { font-size: var(--text-xs); color: var(--text-muted); text-align: center; margin-top: var(--space-2); font-family: var(--font-mono); }
+    .progress-log { max-height: 200px; overflow-y: auto; margin-top: var(--space-4); padding: var(--space-3); background-color: var(--bg-primary); border-radius: var(--radius-md); font-family: var(--font-mono); font-size: var(--text-xs); line-height: 1.6; }
+    .progress-log-entry { padding: var(--space-1) 0; border-bottom: 1px solid var(--bg-border); display: flex; gap: var(--space-2); }
+    .progress-log-entry:last-child { border-bottom: none; }
+    .progress-log-time { color: var(--text-muted); white-space: nowrap; }
+    .progress-log-message { color: var(--text-secondary); flex: 1; }
+    .progress-log-message.success { color: var(--color-success); }
+    .progress-log-message.error { color: var(--color-danger); }
+    .progress-log-message.warning { color: var(--color-warning); }
+
+    /* Results modal */
+    .results-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); margin: var(--space-4) 0; }
+    .result-stat { text-align: center; padding: var(--space-3); background-color: var(--bg-surface-hover); border-radius: var(--radius-md); }
+    .result-stat-value { font-size: var(--text-2xl); font-weight: var(--font-bold); font-family: var(--font-mono); }
+    .result-stat.success .result-stat-value { color: var(--color-success); }
+    .result-stat.error .result-stat-value { color: var(--color-danger); }
+    .result-stat.warning .result-stat-value { color: var(--color-warning); }
+    .result-stat-label { font-size: var(--text-xs); color: var(--text-muted); margin-top: var(--space-1); }
+    .results-errors { max-height: 200px; overflow-y: auto; }
+    .error-item { padding: var(--space-2) var(--space-3); background-color: var(--color-danger-bg); border-radius: var(--radius-sm); margin-bottom: var(--space-2); font-size: var(--text-xs); color: var(--color-danger); font-family: var(--font-mono); }
+
+    @media (max-width: 768px) {
+      .page-content { padding: var(--space-4); }
+      .results-summary { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" role="navigation" aria-label="Main navigation">
+      <div class="sidebar-header">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-[var(--bg-surface-hover)] flex items-center justify-center overflow-hidden">
+            <img src="assets/dept-logo.optimized.png" alt="" class="w-6 h-6 object-contain" loading="lazy" />
+          </div>
+          <span class="font-bold text-xl text-[var(--text-primary)]">CCE Records</span>
+        </div>
+      </div>
+      <nav class="sidebar-nav" aria-label="Primary">
+        <a href="dashboard.html" class="sidebar-nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>
+          <span>Dashboard</span>
+        </a>
+        <a href="students.html" class="sidebar-nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          <span>Students</span>
+        </a>
+        <a href="inventory.html" class="sidebar-nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+          <span>Inventory</span>
+        </a>
+        <a href="upload.html" class="sidebar-nav-item active" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+          <span>Bulk Import</span>
+        </a>
+        <a href="settings.html" class="sidebar-nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          <span>Settings</span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <button class="btn btn-ghost w-full" id="logout-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </aside>
+    <div class="sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div>
+
+    <!-- Main Content -->
+    <main class="main-content" role="main">
+      <header class="header">
+        <div class="header-left">
+          <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+          </button>
+          <h1 class="header-title">Bulk Import</h1>
+        </div>
+        <div class="header-right">
+          <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme">
+            <svg id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="display: none;"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+            <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+          </button>
+          <div class="dropdown" id="user-dropdown">
+            <button class="user-menu-btn" id="user-menu-btn" aria-expanded="false" aria-haspopup="true">
+              <div class="avatar avatar-sm" id="user-avatar" aria-hidden="true">U</div>
+              <span class="user-name" id="user-name">User</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="dropdown-menu" id="dropdown-menu" role="menu">
+              <div class="dropdown-item" style="padding: var(--space-3); border-bottom: 1px solid var(--bg-border);"><div style="font-weight: var(--font-semibold); color: var(--text-primary);" id="dropdown-name">User</div><div style="font-size: var(--text-xs); color: var(--text-muted);" id="dropdown-email">user@university.edu</div></div>
+              <a href="settings.html" class="dropdown-item" role="menuitem"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>Settings</a>
+              <div class="dropdown-divider"></div>
+              <button class="dropdown-item danger" id="dropdown-logout" role="menuitem"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>Sign Out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <header class="page-header">
+          <h1 class="page-title">Bulk Import</h1>
+          <p class="page-subtitle">Import students or inventory data from CSV/Excel files</p>
+        </header>
+
+        <div class="import-grid">
+          <!-- Students Import Card -->
+          <article class="import-card" id="students-import-card">
+            <header class="import-card-header">
+              <div class="import-card-icon students" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              </div>
+              <h2 class="import-card-title">Import Students</h2>
+              <p class="import-card-desc">Bulk add or update student records from a CSV or Excel file</p>
+            </header>
+            <div class="import-card-body" id="students-import-body">
+              <!-- Drop zone -->
+              <div class="drop-zone" id="students-drop-zone" tabindex="0" role="button" aria-label="Drop zone for student CSV file">
+                <input type="file" class="drop-zone-input" id="students-file-input" accept=".csv,.xlsx,.xls" aria-hidden="true">
+                <svg class="drop-zone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                <div class="drop-zone-title">Drop CSV/Excel file here</div>
+                <div class="drop-zone-desc">or click to browse</div>
+                <div class="drop-zone-formats">Supported: .csv, .xlsx, .xls (max 10MB)</div>
+              </div>
+
+              <!-- File selected -->
+              <div class="file-selected" id="students-file-selected">
+                <div class="file-info">
+                  <div class="file-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                  </div>
+                  <div class="file-details">
+                    <span class="file-name" id="students-file-name"></span>
+                    <span class="file-size" id="students-file-size"></span>
+                  </div>
+                </div>
+                <button type="button" class="file-remove" id="students-file-remove" aria-label="Remove file"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+              </div>
+
+              <!-- Preview -->
+              <div class="preview-section" id="students-preview" style="display: none;">
+                <div class="preview-header">
+                  <span class="preview-title">Preview (first 10 rows)</span>
+                  <span class="preview-count" id="students-preview-count"></span>
+                </div>
+                <div class="preview-table-container">
+                  <table class="preview-table">
+                    <thead id="students-preview-head"></thead>
+                    <tbody id="students-preview-body"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Template download -->
+              <div style="margin-top: var(--space-4);">
+                <a href="#" class="template-link" id="students-template-link" download="students-template.csv">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                  Download CSV Template
+                </a>
+              </div>
+
+              <!-- Actions -->
+              <div class="import-actions">
+                <button type="button" class="btn btn-secondary import-btn" id="students-clear-btn" style="display: none;">Clear</button>
+                <button type="button" class="btn btn-primary import-btn" id="students-import-btn" disabled>Import Students</button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Inventory Import Card -->
+          <article class="import-card" id="inventory-import-card">
+            <header class="import-card-header">
+              <div class="import-card-icon inventory" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+              </div>
+              <h2 class="import-card-title">Import Inventory</h2>
+              <p class="import-card-desc">Bulk add or update inventory items from a CSV or Excel file</p>
+            </header>
+            <div class="import-card-body" id="inventory-import-body">
+              <div class="drop-zone" id="inventory-drop-zone" tabindex="0" role="button" aria-label="Drop zone for inventory CSV file">
+                <input type="file" class="drop-zone-input" id="inventory-file-input" accept=".csv,.xlsx,.xls" aria-hidden="true">
+                <svg class="drop-zone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                <div class="drop-zone-title">Drop CSV/Excel file here</div>
+                <div class="drop-zone-desc">or click to browse</div>
+                <div class="drop-zone-formats">Supported: .csv, .xlsx, .xls (max 10MB)</div>
+              </div>
+
+              <div class="file-selected" id="inventory-file-selected">
+                <div class="file-info">
+                  <div class="file-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                  </div>
+                  <div class="file-details">
+                    <span class="file-name" id="inventory-file-name"></span>
+                    <span class="file-size" id="inventory-file-size"></span>
+                  </div>
+                </div>
+                <button type="button" class="file-remove" id="inventory-file-remove" aria-label="Remove file"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+              </div>
+
+              <div class="preview-section" id="inventory-preview" style="display: none;">
+                <div class="preview-header">
+                  <span class="preview-title">Preview (first 10 rows)</span>
+                  <span class="preview-count" id="inventory-preview-count"></span>
+                </div>
+                <div class="preview-table-container">
+                  <table class="preview-table">
+                    <thead id="inventory-preview-head"></thead>
+                    <tbody id="inventory-preview-body"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div style="margin-top: var(--space-4);">
+                <a href="#" class="template-link" id="inventory-template-link" download="inventory-template.csv">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                  Download CSV Template
+                </a>
+              </div>
+
+              <div class="import-actions">
+                <button type="button" class="btn btn-secondary import-btn" id="inventory-clear-btn" style="display: none;">Clear</button>
+                <button type="button" class="btn btn-primary import-btn" id="inventory-import-btn" disabled>Import Inventory</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Progress Modal -->
+  <div class="modal-overlay progress-modal" id="progress-modal" role="dialog" aria-modal="true" aria-labelledby="progress-title" style="display: none;">
+    <div class="modal">
+      <header class="modal-header">
+        <h2 class="modal-title" id="progress-title">Importing...</h2>
+        <button class="modal-close" id="progress-close" aria-label="Close" style="display: none;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      </header>
+      <div class="modal-body">
+        <div class="progress-bar" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Import progress">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <div class="progress-text" id="progress-text">Preparing import...</div>
+        <div class="progress-details" id="progress-details">0 / 0 rows processed</div>
+        <div class="progress-log" id="progress-log" aria-live="polite"></div>
+      </div>
+      <footer class="modal-footer" id="progress-footer" style="display: none;">
+        <button type="button" class="btn btn-primary" id="progress-done">Done</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Results Modal -->
+  <div class="modal-overlay" id="results-modal" role="dialog" aria-modal="true" aria-labelledby="results-title" style="display: none;">
+    <div class="modal">
+      <header class="modal-header">
+        <h2 class="modal-title" id="results-title">Import Complete</h2>
+        <button class="modal-close" id="results-close" aria-label="Close"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      </header>
+      <div class="modal-body">
+        <div class="results-summary" id="results-summary"></div>
+        <div id="results-errors" style="display: none;">
+          <h3 style="font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--text-primary); margin-bottom: var(--space-3);">Errors</h3>
+          <div class="results-errors" id="results-errors-list"></div>
+        </div>
+      </div>
+      <footer class="modal-footer">
+        <button type="button" class="btn btn-primary" id="results-ok">OK</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sheetjs@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="js/supabase.js"></script>
+  <script>
+    // ==========================================================================
+    // STATE
+    // ==========================================================================
+    let studentsFile = null;
+    let studentsData = null;
+    let inventoryFile = null;
+    let inventoryData = null;
+    let importType = null; // 'students' or 'inventory'
+    let importAborted = false;
+
+    // ==========================================================================
+    // INITIALIZATION
+    // ==========================================================================
+    async function init() {
+      // Theme
+      const themeToggle = document.getElementById('theme-toggle');
+      const iconSun = document.getElementById('icon-sun');
+      const iconMoon = document.getElementById('icon-moon');
+      const html = document.documentElement;
+
+      function applyTheme(theme) {
+        html.setAttribute('data-theme', theme);
+        iconSun.style.display = theme === 'dark' ? 'block' : 'none';
+        iconMoon.style.display = theme === 'dark' ? 'none' : 'block';
+        localStorage.setItem('theme', theme);
+      }
+      const savedTheme = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      applyTheme(savedTheme || (prefersDark ? 'dark' : 'light'));
+      themeToggle.addEventListener('click', () => {
+        const current = html.getAttribute('data-theme');
+        applyTheme(current === 'dark' ? 'light' : 'dark');
+      });
+
+      // Mobile sidebar
+      const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+      const sidebar = document.getElementById('sidebar');
+      const sidebarOverlay = document.getElementById('sidebar-overlay');
+      mobileMenuBtn.addEventListener('click', () => {
+        const isOpen = sidebar.classList.toggle('open');
+        sidebarOverlay.classList.toggle('open', isOpen);
+        mobileMenuBtn.setAttribute('aria-expanded', isOpen.toString());
+        mobileMenuBtn.setAttribute('aria-label', isOpen ? 'Close menu' : 'Open menu');
+      });
+      sidebarOverlay.addEventListener('click', () => {
+        sidebar.classList.remove('open');
+        sidebarOverlay.classList.remove('open');
+        mobileMenuBtn.setAttribute('aria-expanded', 'false');
+        mobileMenuBtn.setAttribute('aria-label', 'Open menu');
+      });
+      sidebar.querySelectorAll('.sidebar-nav-item').forEach(link => {
+        link.addEventListener('click', () => {
+          if (window.innerWidth <= 768) {
+            sidebar.classList.remove('open');
+            sidebarOverlay.classList.remove('open');
+            mobileMenuBtn.setAttribute('aria-expanded', 'false');
+            mobileMenuBtn.setAttribute('aria-label', 'Open menu');
+          }
+        });
+      });
+
+      // User dropdown
+      const userDropdown = document.getElementById('user-dropdown');
+      const userMenuBtn = document.getElementById('user-menu-btn');
+      const dropdownLogout = document.getElementById('dropdown-logout');
+      userMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        userDropdown.classList.toggle('open');
+        userMenuBtn.setAttribute('aria-expanded', userDropdown.classList.contains('open').toString());
+      });
+      document.addEventListener('click', (e) => {
+        if (!userDropdown.contains(e.target)) {
+          userDropdown.classList.remove('open');
+          userMenuBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+      dropdownLogout.addEventListener('click', async () => {
+        await supabase.auth.signOut();
+        window.location.href = 'index.html';
+      });
+
+      // Load user info
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        updateUserInfo(session.user);
+      } else {
+        window.location.href = 'index.html';
+        return;
+      }
+
+      // Setup file drop zones
+      setupDropZone('students');
+      setupDropZone('inventory');
+
+      // Template downloads
+      document.getElementById('students-template-link').addEventListener('click', (e) => {
+        e.preventDefault();
+        downloadTemplate('students');
+      });
+      document.getElementById('inventory-template-link').addEventListener('click', (e) => {
+        e.preventDefault();
+        downloadTemplate('inventory');
+      });
+
+      // Import buttons
+      document.getElementById('students-import-btn').addEventListener('click', () => startImport('students'));
+      document.getElementById('inventory-import-btn').addEventListener('click', () => startImport('inventory'));
+
+      // Clear buttons
+      document.getElementById('students-clear-btn').addEventListener('click', () => clearFile('students'));
+      document.getElementById('inventory-clear-btn').addEventListener('click', () => clearFile('inventory'));
+
+      // Progress modal
+      document.getElementById('progress-close').addEventListener('click', abortImport);
+      document.getElementById('progress-done').addEventListener('click', () => hideProgressModal());
+
+      // Results modal
+      document.getElementById('results-close').addEventListener('click', () => hideResultsModal());
+      document.getElementById('results-ok').addEventListener('click', () => hideResultsModal());
+    }
+
+    function updateUserInfo(user) {
+      const name = user.user_metadata?.full_name || user.email?.split('@')[0] || 'User';
+      const initials = name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+      document.getElementById('user-avatar').textContent = initials;
+      document.getElementById('user-name').textContent = name;
+      document.getElementById('dropdown-name').textContent = name;
+      document.getElementById('dropdown-email').textContent = user.email;
+    }
+
+    // ==========================================================================
+    // DROP ZONE SETUP
+    // ==========================================================================
+    function setupDropZone(type) {
+      const dropZone = document.getElementById(`${type}-drop-zone`);
+      const fileInput = document.getElementById(`${type}-file-input`);
+      const fileSelected = document.getElementById(`${type}-file-selected`);
+      const fileName = document.getElementById(`${type}-file-name`);
+      const fileSize = document.getElementById(`${type}-file-size`);
+      const fileRemove = document.getElementById(`${type}-file-remove`);
+      const clearBtn = document.getElementById(`${type}-clear-btn`);
+      const importBtn = document.getElementById(`${type}-import-btn`);
+      const preview = document.getElementById(`${type}-preview`);
+
+      // Click to open file dialog
+      dropZone.addEventListener('click', () => fileInput.click());
+      dropZone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+
+      // Drag and drop
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('drag-over');
+      });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('drag-over');
+        const file = e.dataTransfer.files[0];
+        if (file) handleFileSelect(type, file);
+      });
+
+      // File input change
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files[0]) handleFileSelect(type, e.target.files[0]);
+      });
+
+      // Remove file
+      fileRemove.addEventListener('click', (e) => {
+        e.stopPropagation();
+        clearFile(type);
+      });
+      clearBtn.addEventListener('click', () => clearFile(type));
+
+      function clearFile(type) {
+        if (type === 'students') {
+          studentsFile = null;
+          studentsData = null;
+        } else {
+          inventoryFile = null;
+          inventoryData = null;
+        }
+        fileInput.value = '';
+        fileSelected.classList.remove('visible');
+        clearBtn.style.display = 'none';
+        importBtn.disabled = true;
+        preview.style.display = 'none';
+        dropZone.style.display = 'block';
+      }
+    }
+
+    // ==========================================================================
+    // FILE HANDLING
+    // ==========================================================================
+    function handleFileSelect(type, file) {
+      // Validate file type
+      const validTypes = ['.csv', '.xlsx', '.xls'];
+      const ext = '.' + file.name.split('.').pop().toLowerCase();
+      if (!validTypes.includes(ext)) {
+        showToast('Invalid file type. Please use .csv, .xlsx, or .xls', 'error', 'Invalid File');
+        return;
+      }
+
+      // Validate file size (10MB)
+      if (file.size > 10 * 1024 * 1024) {
+        showToast('File too large. Maximum size is 10MB', 'error', 'File Too Large');
+        return;
+      }
+
+      // Store file
+      if (type === 'students') {
+        studentsFile = file;
+      } else {
+        inventoryFile = file;
+      }
+
+      // Update UI
+      const fileSelected = document.getElementById(`${type}-file-selected`);
+      const fileName = document.getElementById(`${type}-file-name`);
+      const fileSizeEl = document.getElementById(`${type}-file-size`);
+      const clearBtn = document.getElementById(`${type}-clear-btn`);
+      const importBtn = document.getElementById(`${type}-import-btn`);
+      const dropZone = document.getElementById(`${type}-drop-zone`);
+
+      fileName.textContent = file.name;
+      fileSizeEl.textContent = formatFileSize(file.size);
+      fileSelected.classList.add('visible');
+      clearBtn.style.display = 'inline-flex';
+      importBtn.disabled = false;
+      dropZone.style.display = 'none';
+
+      // Parse file for preview
+      parseFileForPreview(type, file);
+    }
+
+    function formatFileSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    async function parseFileForPreview(type, file) {
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+
+        if (jsonData.length === 0) {
+          showToast('File appears to be empty', 'warning', 'Empty File');
+          return;
+        }
+
+        const headers = jsonData[0];
+        const rows = jsonData.slice(1, 11); // First 10 rows for preview
+
+        // Store full data for import
+        const fullRows = jsonData.slice(1).map(row => {
+          const obj = {};
+          headers.forEach((h, i) => obj[h] = row[i] ?? '');
+          return obj;
+        });
+
+        if (type === 'students') {
+          studentsData = fullRows;
+        } else {
+          inventoryData = fullRows;
+        }
+
+        // Render preview
+        renderPreview(type, headers, rows);
+      } catch (err) {
+        console.error('Parse error:', err);
+        showToast('Failed to parse file. Please check the format.', 'error', 'Parse Error');
+      }
+    }
+
+    function renderPreview(type, headers, rows) {
+      const head = document.getElementById(`${type}-preview-head`);
+      const body = document.getElementById(`${type}-preview-body`);
+      const count = document.getElementById(`${type}-preview-count`);
+      const preview = document.getElementById(`${type}-preview`);
+
+      count.textContent = `${rows.length} of ${type === 'students' ? studentsData?.length : inventoryData?.length} rows shown`;
+
+      head.innerHTML = '<tr>' + headers.map(h => `<th>${escapeHtml(h)}</th>`).join('') + '</tr>';
+      body.innerHTML = rows.map((row, i) => '<tr>' + headers.map((h, j) => `<td>${escapeHtml(row[j] ?? '')}</td>`).join('') + '</tr>').join('');
+
+      preview.style.display = 'block';
+    }
+
+    // ==========================================================================
+    // TEMPLATE DOWNLOAD
+    // ==========================================================================
+    function downloadTemplate(type) {
+      let headers, sampleRow;
+
+      if (type === 'students') {
+        headers = ['full_name', 'student_id', 'email', 'phone', 'program', 'year_level', 'status', 'enrollment_date', 'address'];
+        sampleRow = ['John Doe', 'STU-2024-001', 'john.doe@university.edu', '+1 (555) 000-0000', 'Computer Science', '1', 'active', '2024-01-15', '123 Main St, City, Province'];
+      } else {
+        headers = ['name', 'category', 'quantity', 'min_threshold', 'location', 'unit', 'description'];
+        sampleRow = ['MacBook Pro 16"', 'Electronics', '10', '2', 'Room 101', 'pcs', 'Apple M3 Pro, 18GB RAM, 512GB SSD'];
+      }
+
+      const csv = [headers.join(','), sampleRow.join(',')].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${type}-template.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      showToast('Template downloaded', 'success');
+    }
+
+    // ==========================================================================
+    // IMPORT PROCESS
+    // ==========================================================================
+    async function startImport(type) {
+      importType = type;
+      importAborted = false;
+      const data = type === 'students' ? studentsData : inventoryData;
+
+      if (!data || data.length === 0) {
+        showToast('No data to import', 'error', 'Error');
+        return;
+      }
+
+      showProgressModal(type, data.length);
+
+      try {
+        let successCount = 0;
+        let errorCount = 0;
+        let errors = [];
+
+        const batchSize = 50;
+        const totalBatches = Math.ceil(data.length / batchSize);
+
+        for (let batch = 0; batch < totalBatches; batch++) {
+          if (importAborted) break;
+
+          const start = batch * batchSize;
+          const end = Math.min(start + batchSize, data.length);
+          const batchData = data.slice(start, end);
+
+          updateProgress(start + batchData.length, data.length, `Processing batch ${batch + 1} of ${totalBatches}...`);
+
+          try {
+            if (type === 'students') {
+              await bulkImportStudents(batchData);
+            } else {
+              await bulkImportInventory(batchData);
+            }
+            successCount += batchData.length;
+            logProgress(`✓ Batch ${batch + 1}: ${batchData.length} rows imported`, 'success');
+          } catch (err) {
+            errorCount += batchData.length;
+            const msg = `✗ Batch ${batch + 1} failed: ${err.message}`;
+            logProgress(msg, 'error');
+            errors.push({ batch: batch + 1, rows: batchData.length, error: err.message });
+          }
+
+          // Small delay to show progress
+          await new Promise(r => setTimeout(r, 100));
+        }
+
+        // Show results
+        hideProgressModal();
+        showResults(successCount, errorCount, errors);
+      } catch (err) {
+        console.error('Import error:', err);
+        hideProgressModal();
+        showToast('Import failed: ' + err.message, 'error', 'Error');
+      }
+    }
+
+    function abortImport() {
+      importAborted = true;
+      logProgress('Import aborted by user', 'warning');
+      setTimeout(() => {
+        hideProgressModal();
+        showToast('Import aborted', 'warning');
+      }, 500);
+    }
+
+    function showProgressModal(type, totalRows) {
+      document.getElementById('progress-title').textContent = `Importing ${type.charAt(0).toUpperCase() + type.slice(1)}...`;
+      document.getElementById('progress-fill').style.width = '0%';
+      document.getElementById('progress-text').textContent = 'Preparing import...';
+      document.getElementById('progress-details').textContent = `0 / ${totalRows} rows processed`;
+      document.getElementById('progress-log').innerHTML = '';
+      document.getElementById('progress-close').style.display = 'flex';
+      document.getElementById('progress-footer').style.display = 'none';
+      document.getElementById('progress-modal').style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+      // Force reflow
+      document.getElementById('progress-modal').offsetHeight;
+      document.getElementById('progress-modal').classList.add('open');
+    }
+
+    function hideProgressModal() {
+      const modal = document.getElementById('progress-modal');
+      modal.classList.remove('open');
+      modal.style.opacity = '0';
+      modal.style.visibility = 'hidden';
+      setTimeout(() => {
+        modal.style.display = 'none';
+        document.body.style.overflow = '';
+      }, 200);
+    }
+
+    function updateProgress(processed, total, message) {
+      const percent = Math.round((processed / total) * 100);
+      document.getElementById('progress-fill').style.width = percent + '%';
+      document.getElementById('progress-text').textContent = message;
+      document.getElementById('progress-details').textContent = `${processed} / ${total} rows processed`;
+      document.getElementById('progress-fill').setAttribute('aria-valuenow', percent);
+    }
+
+    function logProgress(message, type = 'info') {
+      const log = document.getElementById('progress-log');
+      const time = new Date().toLocaleTimeString();
+      const entry = document.createElement('div');
+      entry.className = 'progress-log-entry';
+      entry.innerHTML = `<span class="progress-log-time">${time}</span><span class="progress-log-message ${type}">${escapeHtml(message)}</span>`;
+      log.appendChild(entry);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function showResults(success, errors, errorDetails) {
+      const summary = document.getElementById('results-summary');
+      const errorsList = document.getElementById('results-errors-list');
+      const errorsSection = document.getElementById('results-errors');
+
+      summary.innerHTML = `
+        <div class="result-stat success">
+          <div class="result-stat-value">${success}</div>
+          <div class="result-stat-label">Successful</div>
+        </div>
+        <div class="result-stat error">
+          <div class="result-stat-value">${errors}</div>
+          <div class="result-stat-label">Failed</div>
+        </div>
+        <div class="result-stat warning">
+          <div class="result-stat-value">${success + errors}</div>
+          <div class="result-stat-label">Total</div>
+        </div>
+      `;
+
+      if (errorDetails.length > 0) {
+        errorsSection.style.display = 'block';
+        errorsList.innerHTML = errorDetails.map(e => `
+          <div class="error-item">Batch ${e.batch} (${e.rows} rows): ${escapeHtml(e.error)}</div>
+        `).join('');
+      } else {
+        errorsSection.style.display = 'none';
+      }
+
+      document.getElementById('results-modal').style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+      document.getElementById('results-modal').offsetHeight;
+      document.getElementById('results-modal').classList.add('open');
+    }
+
+    function hideResultsModal() {
+      const modal = document.getElementById('results-modal');
+      modal.classList.remove('open');
+      modal.style.opacity = '0';
+      modal.style.visibility = 'hidden';
+      setTimeout(() => {
+        modal.style.display = 'none';
+        document.body.style.overflow = '';
+        // Clear file after successful import
+        if (importType === 'students') {
+          clearFile('students');
+        } else {
+          clearFile('inventory');
+        }
+      }, 200);
+    }
+
+    // Initialize
+    init();
+  </script>
+</body>
+</html>
