@@ -864,14 +864,29 @@
     async function deleteAllData() {
       const confirmed = await confirmDialog({
         title: 'Delete All Data',
-        message: 'This will PERMANENTLY DELETE all students, inventory items, and settings. This action CANNOT BE UNDONE. Type "DELETE" to confirm.',
+        message: 'This will PERMANENTLY DELETE all students, inventory items, and settings. This action CANNOT BE UNDONE. Type DELETE to confirm.',
         confirmLabel: 'Delete Everything',
         variant: 'danger'
       });
       if (!confirmed) return;
 
-      // In a real app, this would call a secure backend function
-      showToast('Demo mode: Data deletion not implemented', 'warning');
+      const typed = prompt('Type "DELETE" to confirm this action:');
+      if (typed !== 'DELETE') {
+        showToast('Deletion cancelled - confirmation text did not match', 'warning');
+        return;
+      }
+
+      try {
+        const { error: studentsError } = await supabase.from('students').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+        if (studentsError) throw studentsError;
+        const { error: invError } = await supabase.from('inventory').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+        if (invError) throw invError;
+        showToast('All data deleted', 'success');
+        setTimeout(() => window.location.reload(), 1500);
+      } catch (err) {
+        console.error('Delete all data error:', err);
+        showToast('Failed to delete all data: ' + err.message, 'error', 'Error');
+      }
     }
 
     async function signOutAll() {

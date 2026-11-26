@@ -4,7 +4,7 @@
 
 // Initialize Supabase client
 const supabase = supabase.createClient(
-  'https://modpovhzwazwkisnzoyo.supabase.co',
+  'https://modpovhzwawzkisnzoyo.supabase.co',
   'sb_publishable_8uFZ6l5LzDGGGm8Lb5hc8g_J2y-VA7m'
 );
 

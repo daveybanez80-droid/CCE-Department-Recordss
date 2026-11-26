@@ -295,12 +295,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase.js"></script>
   <script>
-    // Initialize Supabase client
-    const supabase = supabase.createClient(
-      'https://modpovhzwazwkisnzoyo.supabase.co',
-      'sb_publishable_8uFZ6l5LzDGGGm8Lb5hc8g_J2y-VA7m'
-    );
-
     // DOM elements
     const form = document.getElementById('login-form');
     const emailInput = document.getElementById('email');
@@ -428,12 +422,12 @@
         if (error) {
           // User-friendly error messages
           let message = 'Sign in failed. Please try again.';
-          if (error.message.includes('Invalid login credentials') || error.message.includes('Email not confirmed')) {
+          if (error.message.includes('Invalid login credentials')) {
             message = 'Invalid email or password. Please check your credentials.';
-          } else if (error.message.includes('too many requests')) {
-            message = 'Too many attempts. Please wait a moment and try again.';
           } else if (error.message.includes('Email not confirmed')) {
             message = 'Please confirm your email address before signing in.';
+          } else if (error.message.includes('too many requests')) {
+            message = 'Too many attempts. Please wait a moment and try again.';
           }
           showError(message);
           setLoading(false);
