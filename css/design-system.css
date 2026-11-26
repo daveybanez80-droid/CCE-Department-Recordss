@@ -92,6 +92,12 @@ html {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Ensure width:100% + padding on inputs/selects don't overflow their cells
+   and touch the neighboring column in two-column form rows. */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
 /* --- Spacing Scale --- */
 :root {
   --space-1: 0.25rem;
@@ -277,19 +283,24 @@ html.no-animations *, html.no-animations *::before, html.no-animations *::after 
 /* --- Inputs --- */
 .input {
   width: 100%;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
   font-size: var(--text-sm);
   font-family: inherit;
   line-height: var(--leading-normal);
   color: var(--text-primary);
-  background-color: var(--bg-surface);
+  background-color: var(--bg-surface-hover);
   border: 1px solid var(--bg-border);
   border-radius: var(--radius-md);
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+}
+
+.input:hover {
+  background-color: color-mix(in srgb, var(--bg-surface-hover) 80%, var(--bg-surface));
 }
 
 .input::placeholder {
   color: var(--text-muted);
+  opacity: 0.9;
 }
 
 .input:focus {
@@ -311,7 +322,8 @@ html.no-animations *, html.no-animations *::before, html.no-animations *::after 
   font-size: var(--text-sm);
   font-weight: var(--font-medium);
   color: var(--text-secondary);
-  margin-bottom: var(--space-1);
+  margin-bottom: var(--space-2);
+  margin-top: var(--space-1);
 }
 
 .error-text {
