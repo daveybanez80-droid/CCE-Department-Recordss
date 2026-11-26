@@ -215,7 +215,18 @@
         <div class="toolbar">
           <div class="search-wrapper">
             <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input type="search" class="search-input" id="search-input" placeholder="Search students by name, ID, email, or program..." aria-label="Search students" autocomplete="off">
+            <input type="search" class="search-input" id="search-input" placeholder="Search by name, ID, email, program, or type..." aria-label="Search students" autocomplete="off">
+          </div>
+          <div class="filter-group">
+            <select class="filter-select" id="type-filter" aria-label="Filter by student type">
+              <option value="">All Types</option>
+              <option value="Regular">Regular</option>
+              <option value="Irregular">Irregular</option>
+              <option value="Transferee">Transferee</option>
+              <option value="Graduating">Graduating</option>
+              <option value="Graduated">Graduated</option>
+              <option value="Probation / Re-admission">Probation / Re-admission</option>
+            </select>
           </div>
         </div>
 
@@ -228,6 +239,7 @@
                 <th scope="col">Student ID</th>
                 <th scope="col">Program</th>
                 <th scope="col">Year</th>
+                <th scope="col">Type</th>
                 <th scope="col">Status</th>
                 <th scope="col">Email</th>
                 <th scope="col"><span class="sr-only">Actions</span></th>
@@ -322,6 +334,20 @@
             </select>
           </div>
           <div class="form-group">
+            <label for="student_type" class="label">Student Type <span style="color: var(--color-danger);">*</span></label>
+            <select id="student_type" name="student_type" class="input" required>
+              <option value="">Select type</option>
+              <option value="Regular">Regular</option>
+              <option value="Irregular">Irregular</option>
+              <option value="Transferee">Transferee</option>
+              <option value="Graduating">Graduating</option>
+              <option value="Graduated">Graduated</option>
+              <option value="Probation / Re-admission">Probation / Re-admission</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
             <label for="enrollment_date" class="label">Enrollment Date</label>
             <input type="date" id="enrollment_date" name="enrollment_date" class="input">
           </div>
@@ -351,8 +377,22 @@
     const PAGE_SIZE = 25;
     let currentPage = 1;
     let currentSearch = '';
+    let currentTypeFilter = '';
     let totalCount = 0;
     let editingStudentId = null;
+
+    // Student type badge color mapping
+    const TYPE_BADGES = {
+      'Regular': 'badge-primary',
+      'Irregular': 'badge-warning',
+      'Transferee': 'badge-success',
+      'Graduating': 'badge-info',
+      'Graduated': 'badge-neutral',
+      'Probation / Re-admission': 'badge-danger',
+    };
+    function getTypeBadge(type) {
+      return TYPE_BADGES[type] || 'badge-neutral';
+    }
 
     // ==========================================================================
     // DOM ELEMENTS
@@ -363,6 +403,7 @@
     const pagination = document.getElementById('pagination');
     const emptyState = document.getElementById('empty-state');
     const searchInput = document.getElementById('search-input');
+    const typeFilter = document.getElementById('type-filter');
     const addStudentBtn = document.getElementById('add-student-btn');
     const studentModal = document.getElementById('student-modal');
     const studentForm = document.getElementById('student-form');
@@ -458,6 +499,7 @@
       studentModal.addEventListener('click', (e) => { if (e.target === studentModal) closeModal(); });
       studentForm.addEventListener('submit', handleFormSubmit);
       searchInput.addEventListener('input', debounce(() => { currentSearch = searchInput.value.trim(); currentPage = 1; loadStudents(); }, 300));
+      typeFilter.addEventListener('change', () => { currentTypeFilter = typeFilter.value; currentPage = 1; loadStudents(); });
 
       // Load initial data
       loadStudents();
@@ -477,7 +519,7 @@
     // ==========================================================================
     async function loadStudents() {
       try {
-        const { data, count } = await getStudents({ page: currentPage, pageSize: PAGE_SIZE, search: currentSearch });
+        const { data, count } = await getStudents({ page: currentPage, pageSize: PAGE_SIZE, search: currentSearch, type: currentTypeFilter });
         totalCount = count || 0;
         renderStudents(data);
         renderPagination();
@@ -518,6 +560,7 @@
           <td><code style="font-size: var(--text-xs); background: var(--bg-surface-hover); padding: 2px 6px; border-radius: var(--radius-sm);">${escapeHtml(s.student_id)}</code></td>
           <td>${escapeHtml(s.program || '—')}</td>
           <td>${s.year_level ? `${s.year_level}${getOrdinalSuffix(s.year_level)} Year` : '—'}</td>
+          <td>${s.student_type ? `<span class="badge ${getTypeBadge(s.student_type)}">${escapeHtml(s.student_type)}</span>` : '—'}</td>
           <td><span class="badge ${getStatusBadgeClass(s.status)}">${escapeHtml(formatStatus(s.status))}</span></td>
           <td>${escapeHtml(s.email || '—')}</td>
           <td>
@@ -545,6 +588,10 @@
             <div class="student-card-value">${escapeHtml(s.program || '—')}</div>
             <div class="student-card-label">Year Level</div>
             <div class="student-card-value">${s.year_level ? `${s.year_level}${getOrdinalSuffix(s.year_level)} Year` : '—'}</div>
+            <div class="student-card-label">Type</div>
+            <div class="student-card-value">${s.student_type ? `<span class="badge ${getTypeBadge(s.student_type)}">${escapeHtml(s.student_type)}</span>` : '—'}</div>
+            <div class="student-card-label">Status</div>
+            <div class="student-card-value"><span class="badge ${getStatusBadgeClass(s.status)}">${escapeHtml(formatStatus(s.status))}</span></div>
             <div class="student-card-label">Email</div>
             <div class="student-card-value">${escapeHtml(s.email || '—')}</div>
             <div class="student-card-label">Phone</div>
@@ -650,10 +697,12 @@
         document.getElementById('program').value = student.program || '';
         document.getElementById('year_level').value = student.year_level || '';
         document.getElementById('status').value = student.status || 'active';
+        document.getElementById('student_type').value = student.student_type || '';
         document.getElementById('enrollment_date').value = student.enrollment_date ? student.enrollment_date.split('T')[0] : '';
         document.getElementById('address').value = student.address || '';
       } else {
         document.getElementById('status').value = 'active';
+        document.getElementById('student_type').value = '';
       }
 
       studentModal.classList.add('open');
@@ -680,12 +729,13 @@
         program: formData.get('program'),
         year_level: formData.get('year_level') ? parseInt(formData.get('year_level'), 10) : null,
         status: formData.get('status'),
+        student_type: formData.get('student_type'),
         enrollment_date: formData.get('enrollment_date') || null,
         address: formData.get('address').trim() || null,
       };
 
       // Validation
-      if (!studentData.full_name || !studentData.student_id || !studentData.email || !studentData.program || !studentData.year_level) {
+      if (!studentData.full_name || !studentData.student_id || !studentData.email || !studentData.program || !studentData.year_level || !studentData.student_type) {
         showToast('Please fill in all required fields', 'error', 'Validation Error');
         return;
       }

@@ -376,6 +376,16 @@ html.no-animations *, html.no-animations *::before, html.no-animations *::after 
   color: var(--color-danger);
 }
 
+.badge-info {
+  background-color: #E3F0FD;
+  color: #1F6FEB;
+}
+
+.badge-neutral {
+  background-color: var(--bg-surface-hover);
+  color: var(--text-muted);
+}
+
 /* --- Tables --- */
 .table-container {
   overflow-x: auto;

@@ -2,8 +2,12 @@
 // SUPABASE CLIENT & SHARED HELPERS
 // ==========================================================================
 
-// Initialize Supabase client
-const supabase = supabase.createClient(
+// Initialize Supabase client.
+// NOTE: the Supabase CDN already defines a global `supabase` (the library).
+// We must ASSIGN to it (window.supabase = ...) rather than `const supabase = ...`,
+// which would throw "Identifier 'supabase' has already been declared" and
+// abort this whole file.
+window.supabase = supabase.createClient(
   'https://modpovhzwawzkisnzoyo.supabase.co',
   'sb_publishable_8uFZ6l5LzDGGGm8Lb5hc8g_J2y-VA7m'
 );
@@ -48,7 +52,7 @@ async function getUser() {
 
 // Fetch all students with pagination
 async function getStudents(options = {}) {
-  const { page = 1, pageSize = 50, search = '', sortBy = 'created_at', sortOrder = 'desc' } = options;
+  const { page = 1, pageSize = 50, search = '', sortBy = 'created_at', sortOrder = 'desc', type = '' } = options;
 
   let query = supabase
     .from('students')
@@ -57,7 +61,11 @@ async function getStudents(options = {}) {
     .range((page - 1) * pageSize, page * pageSize - 1);
 
   if (search) {
-    query = query.or(`full_name.ilike.%${search}%,student_id.ilike.%${search}%,email.ilike.%${search}%,program.ilike.%${search}%`);
+    query = query.or(`full_name.ilike.%${search}%,student_id.ilike.%${search}%,email.ilike.%${search}%,program.ilike.%${search}%,student_type.ilike.%${search}%`);
+  }
+
+  if (type) {
+    query = query.eq('student_type', type);
   }
 
   const { data, error, count } = await query;

@@ -18,6 +18,7 @@ CREATE TABLE students (
     program TEXT NOT NULL,
     year_level INTEGER CHECK (year_level >= 1 AND year_level <= 5),
     status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive', 'graduated', 'on_leave')),
+    student_type TEXT CHECK (student_type IN ('Regular', 'Irregular', 'Transferee', 'Graduating', 'Graduated', 'Probation / Re-admission')),
     enrollment_date DATE,
     address TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -29,6 +30,7 @@ CREATE INDEX idx_students_student_id ON students(student_id);
 CREATE INDEX idx_students_email ON students(email);
 CREATE INDEX idx_students_program ON students(program);
 CREATE INDEX idx_students_status ON students(status);
+CREATE INDEX idx_students_student_type ON students(student_type);
 CREATE INDEX idx_students_year_level ON students(year_level);
 CREATE INDEX idx_students_created_at ON students(created_at DESC);
 
